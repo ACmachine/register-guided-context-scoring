@@ -54,7 +54,16 @@ For LLaVA-OneVision-1.5, use `requirements-llava.txt` in place of `requirements.
 
 ## Data
 
-Training uses ChartQA, COCO (10% subset), and OCR-VQA.
+Download the training annotations and images from [Cambrian-10M on Hugging Face](https://huggingface.co/datasets/nyu-visionx/Cambrian-10M).
+
+| Data | Download |
+| --- | --- |
+| Cambrian-737K annotations | [Cambrian737k.jsonl](https://huggingface.co/datasets/nyu-visionx/Cambrian-10M/resolve/main/jsons/Cambrian737k.jsonl) |
+| ChartQA images | [chartqa.tar.gz](https://huggingface.co/datasets/nyu-visionx/Cambrian-10M/resolve/main/chartqa.tar.gz) |
+| COCO images | [coco.tar.gz](https://huggingface.co/datasets/nyu-visionx/Cambrian-10M/resolve/main/coco.tar.gz) |
+| OCR-VQA images | [ocr_vqa.tar.gz](https://huggingface.co/datasets/nyu-visionx/Cambrian-10M/resolve/main/ocr_vqa.tar.gz) |
+
+Extract the three image archives into a common directory, preserving the relative image paths in the annotations.
 
 - **Qwen2.5-VL** uses `datasets/filter_json.py` to split the Cambrian-737K annotations. Set the annotation and image paths in `training/qwenvl/data/__init__.py`. The training scripts sample 10% of the COCO annotations.
 - **LLaVA-OV-1.5** uses `datasets/merge_jsonl.py` to combine the three annotation files. The `%10` suffix samples 10% of COCO. Set `training_data` and `image_folder` in `llava_ov15/scripts/train_8b.sh` to use the merged file and image directory.
