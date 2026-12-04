@@ -39,18 +39,28 @@ requirements-llava.txt
 
 ## Environment
 
-Use Linux with an NVIDIA CUDA GPU. The pinned LMMs-Eval 0.3.4 package requires Python 3.12 or newer. Use Python 3.12 and a separate environment for each model family.
+### Requirements
+
+- Linux with an NVIDIA CUDA GPU
+- Python `3.12`
+- PyTorch `2.6.0` and torchvision `0.21.0` with a CUDA build supported by your driver
+- FlashAttention `2.7.4.post1` matched to PyTorch and CUDA. Building it from source requires the matching CUDA toolkit.
+- Accelerate `1.9.0`, DeepSpeed `0.16.4`, and LMMs-Eval `0.3.4`
+- Qwen2.5-VL uses Transformers `4.50.0` and [requirements.txt](requirements.txt).
+- LLaVA-OneVision-1.5 uses Transformers `4.53.1` and [requirements-llava.txt](requirements-llava.txt).
+
+### Installation
+
+Use a separate environment for each model family. This example installs PyTorch for CUDA 12.6.
 
 ```bash
 conda create -n rgcs python=3.12 -y
 conda activate rgcs
 python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu126
-python -m pip install -r requirements.txt  # Qwen2.5-VL, Transformers 4.50.0
+python -m pip install -r requirements.txt  # Use requirements-llava.txt for LLaVA-OneVision-1.5
 python -m pip install packaging ninja
 python -m pip install flash-attn==2.7.4.post1 --no-build-isolation
 ```
-
-For LLaVA-OneVision-1.5, use `requirements-llava.txt` in place of `requirements.txt` to install Transformers 4.53.1. The PyTorch command uses CUDA 12.6. Choose a build compatible with your driver and install FlashAttention 2 for that build. A source build requires the matching CUDA toolkit.
 
 ## Data
 
