@@ -9,7 +9,7 @@ BATCH_PER_DEVICE=1
 GLOBAL_BATCH_SIZE=256
 GRAD_ACCUM_STEPS=$((GLOBAL_BATCH_SIZE / (BATCH_PER_DEVICE * NUM_DEVICES)))
 
-export PYTHONPATH=$(pwd):$(pwd)/src:$PYTHONPATH
+export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
 
 # Merged ChartQA + COCO (10%) + OCR-VQA annotations, see datasets/merge_jsonl.py
 training_data=/path/to/datasets/chartqa_coco10_ocrvqa.jsonl
@@ -24,7 +24,7 @@ LAMBDA_INIT_SCALE=0.01
 SOFTMAX_TEMPERATURE=1.5
 REGISTER_LR_MULTIPLIER=1.0
 
-CUDA_VISIBLE_DEVICES="0,1" torchrun --nproc_per_node=$NUM_DEVICES src/train/train.py \
+CUDA_VISIBLE_DEVICES="0,1" torchrun --nproc_per_node=$NUM_DEVICES src/train/train_sft.py \
     --model_id $MODEL_NAME \
     --data_path $training_data \
     --image_folder $image_folder \

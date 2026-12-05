@@ -9,7 +9,7 @@ datasets==4.1.1
 einops==0.6.0
 peft==0.11.1
 safetensors==0.7.0
-sentencepiece==0.1.99
+sentencepiece==0.2.0
 tiktoken==0.5.2
 tokenizers==0.21.4
 qwen-vl-utils==0.0.14
@@ -19,5 +19,5 @@ decord==0.6.0
 loguru==0.7.3
 tqdm==4.67.1
 protobuf==3.20.3
-lmms_eval==0.3.4
+-e git+https://github.com/EvolvingLMMs-Lab/lmms-eval.git@3d9ccbf205206aeca9598a33d632e7f81c06cacf#egg=lmms_eval
 ujson==5.10.0

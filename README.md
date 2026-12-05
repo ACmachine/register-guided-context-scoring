@@ -43,21 +43,23 @@ requirements-llava.txt
 
 - Linux with an NVIDIA CUDA GPU
 - Python `3.12`
+- Git for installing LMMs-Eval
 - PyTorch `2.6.0` and torchvision `0.21.0` with a CUDA build supported by your driver
 - FlashAttention `2.7.4.post1` matched to PyTorch and CUDA. Building it from source requires the matching CUDA toolkit.
-- Accelerate `1.9.0`, DeepSpeed `0.16.4`, and LMMs-Eval `0.3.4`
+- Accelerate `1.9.0`, DeepSpeed `0.16.4`, and SentencePiece `0.2.0`
+- LMMs-Eval pinned to the upstream commit that allows SentencePiece `0.2.0`. [LMMs-Eval commit `3d9ccbf`](https://github.com/EvolvingLMMs-Lab/lmms-eval/commit/3d9ccbf205206aeca9598a33d632e7f81c06cacf)
 - Qwen2.5-VL uses Transformers `4.50.0` and [requirements.txt](requirements.txt).
 - LLaVA-OneVision-1.5 uses Transformers `4.53.1` and [requirements-llava.txt](requirements-llava.txt).
 
 ### Installation
 
-Use a separate environment for each model family. This example installs PyTorch for CUDA 12.6.
+Use a separate environment for each model family. This example installs PyTorch for CUDA 12.6. The editable LMMs-Eval install keeps its task definitions in the environment's `src` directory.
 
 ```bash
 conda create -n rgcs python=3.12 -y
 conda activate rgcs
 python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu126
-python -m pip install -r requirements.txt  # Use requirements-llava.txt for LLaVA-OneVision-1.5
+python -m pip install --src "$CONDA_PREFIX/src" -r requirements.txt  # Use requirements-llava.txt for LLaVA-OneVision-1.5
 python -m pip install packaging ninja
 python -m pip install flash-attn==2.7.4.post1 --no-build-isolation
 ```
@@ -136,7 +138,7 @@ Only the scorer (including registers and the gating MLP) is trainable; the visio
 
 ### Qwen2.5-VL
 
-Copy `lmms-eval/qwen2_5_vl_with_token_compression.py` to `lmms_eval/models/` in your LMMs-Eval 0.3.4 installation. Add `"qwen2_5_vl_with_token_compression": "Qwen2_5_VL_with_token_compression"` to `AVAILABLE_MODELS` in `lmms_eval/models/__init__.py`. Run from the repository root.
+Copy `lmms-eval/qwen2_5_vl_with_token_compression.py` to `lmms_eval/models/` in the LMMs-Eval checkout at `$CONDA_PREFIX/src/lmms-eval`. Add `"qwen2_5_vl_with_token_compression": "Qwen2_5_VL_with_token_compression"` to `AVAILABLE_MODELS` in `lmms_eval/models/__init__.py`. Run from the repository root.
 
 ```bash
 MODEL_PATH=/path/to/7b-checkpoint bash evaluation/eval_7b.sh
@@ -145,7 +147,7 @@ MODEL_PATH=/path/to/3b-checkpoint bash evaluation/eval_3b.sh
 
 ### LLaVA-OneVision-1.5-8B
 
-Copy `llava_ov15/lmms-eval/llava_onevision1_5_with_token_compression.py` to `lmms_eval/models/`. Add `"llava_onevision1_5_with_token_compression": "Llava_OneVision1_5_with_token_compression"` to `AVAILABLE_MODELS`. Run from the repository root.
+Copy `llava_ov15/lmms-eval/llava_onevision1_5_with_token_compression.py` to `lmms_eval/models/` in the LMMs-Eval checkout at `$CONDA_PREFIX/src/lmms-eval`. Add `"llava_onevision1_5_with_token_compression": "Llava_OneVision1_5_with_token_compression"` to `AVAILABLE_MODELS`. Run from the repository root.
 
 ```bash
 MODEL_PATH=/path/to/8b-checkpoint bash llava_ov15/scripts/eval_8b.sh
