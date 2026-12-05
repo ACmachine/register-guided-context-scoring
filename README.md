@@ -136,6 +136,16 @@ Only the scorer (including registers and the gating MLP) is trainable; the visio
 
 ## Evaluation
 
+### ScienceQA scoring patch
+
+Apply the patch once per LMMs-Eval checkout before running either evaluation. It fixes scoring for responses such as `A. ...` and keeps the pinned MMMU evaluator in use. Run this command from the repository root. [Upstream ScienceQA fix](https://github.com/EvolvingLMMs-Lab/lmms-eval/pull/723)
+
+```bash
+git -C "$CONDA_PREFIX/src/lmms-eval" apply "$PWD/lmms-eval/scienceqa-scoring.patch"
+```
+
+Use a fresh `RESULTS_DIR` when rerunning ScienceQA so completed runs with the old scorer are evaluated again.
+
 ### Qwen2.5-VL
 
 Copy `lmms-eval/qwen2_5_vl_with_token_compression.py` to `lmms_eval/models/` in the LMMs-Eval checkout at `$CONDA_PREFIX/src/lmms-eval`. Add `"qwen2_5_vl_with_token_compression": "Qwen2_5_VL_with_token_compression"` to `AVAILABLE_MODELS` in `lmms_eval/models/__init__.py`. Run from the repository root.
