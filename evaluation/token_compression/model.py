@@ -246,6 +246,9 @@ class Qwen2_5_VLForConditionalGeneration_RegisterGuided(Qwen2_5_VLForConditional
         origin_input_ids = input_ids
         selected_indices = None
         visual_token_num = 0
+        past_length = past_key_values.get_seq_length() if past_key_values is not None else 0
+        if past_length == 0:
+            self._compressed_prompt_mask = None
 
         if inputs_embeds is None:
             inputs_embeds = self.model.embed_tokens(input_ids)
@@ -331,7 +334,9 @@ class Qwen2_5_VLForConditionalGeneration_RegisterGuided(Qwen2_5_VLForConditional
                 # FIX: Only reindex if we actually selected indices
                 if selected_indices is not None:
                     position_ids = position_ids[:, :, selected_indices]
-                    attention_mask = attention_mask[:, selected_indices]
+                    if attention_mask is not None:
+                        attention_mask = attention_mask[:, selected_indices]
+                        self._compressed_prompt_mask = attention_mask
                 self.rope_deltas = rope_deltas
             else:
                 batch_size, seq_length, _ = inputs_embeds.shape
@@ -346,6 +351,24 @@ class Qwen2_5_VLForConditionalGeneration_RegisterGuided(Qwen2_5_VLForConditional
                     delta = delta.repeat_interleave(batch_size // delta.shape[0], dim=0)
                 position_ids = position_ids.add(delta)
                 position_ids = position_ids.unsqueeze(0).expand(3, -1, -1)
+
+        # Generation tracks the original prompt length for RoPE and input slicing.
+        # The decoder's dynamic cache only contains the retained tokens.
+        if selected_indices is not None or getattr(self, "_compressed_prompt_mask", None) is not None:
+            decoder_length = past_length + inputs_embeds.shape[1]
+            if cache_position is not None:
+                cache_position = torch.arange(past_length, decoder_length, device=inputs_embeds.device)
+            if past_length and attention_mask is not None and attention_mask.ndim == 2:
+                prefix = self._compressed_prompt_mask
+                if prefix is not None and attention_mask.shape[-1] > decoder_length:
+                    tail_length = decoder_length - prefix.shape[-1]
+                    attention_mask = torch.cat((prefix, attention_mask[:, -tail_length:]), dim=-1)
+
+        if hasattr(self.model, "apet_stage2_ratio"):
+            self.model.text_image_mask = (
+                (input_ids != self.config.image_token_id) & (input_ids != self.config.video_token_id)
+                if selected_indices is not None else None
+            )
 
         outputs = self.model(
             input_ids=None,

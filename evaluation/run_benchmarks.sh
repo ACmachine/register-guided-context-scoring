@@ -5,7 +5,12 @@ model=$1
 model_name=$2
 size=$3
 scorer_args=$4
-model_path=${MODEL_PATH:?Set MODEL_PATH to the trained checkpoint directory}
+method=${5:-register_guided}
+if [[ ! $method =~ ^[a-z0-9_+]+$ ]]; then
+    printf 'Invalid evaluation method %s\n' "$method" >&2
+    exit 2
+fi
+model_path=${MODEL_PATH:?Set MODEL_PATH to a checkpoint directory or model ID}
 root_dir=${RESULTS_DIR:-./results}
 num_processes=${NUM_PROCESSES:-2}
 export CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-0,1}
@@ -19,17 +24,20 @@ fi
 if [[ -n ${EVAL_BUDGETS:-} ]]; then
     read -r -a budgets <<< "$EVAL_BUDGETS"
 fi
+if [[ $method == full ]]; then
+    budgets=(1.0)
+fi
 
 for task in "${tasks[@]}"; do
     for budget in "${budgets[@]}"; do
-        output_path="$root_dir/$task/$budget/${model_name}_register_guided_${budget}_${size}"
+        output_path="$root_dir/$task/$budget/${model_name}_${method}_${budget}_${size}"
         if [[ -f "$output_path/.complete" ]]; then
             printf 'Skipping completed run %s\n' "$output_path"
             continue
         fi
 
         mkdir -p "$output_path"
-        model_args="pretrained=$model_path,method=register_guided,budgets=$budget,$scorer_args${EXTRA_MODEL_ARGS:+,$EXTRA_MODEL_ARGS}"
+        model_args="pretrained=$model_path,method=$method,budgets=$budget,$scorer_args${EXTRA_MODEL_ARGS:+,$EXTRA_MODEL_ARGS}"
         python3 -m accelerate.commands.launch \
             --main_process_port="${MAIN_PROCESS_PORT:-28170}" \
             --mixed_precision=bf16 --num_processes="$num_processes" \

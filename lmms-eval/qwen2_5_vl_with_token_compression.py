@@ -180,14 +180,12 @@ class Qwen2_5_VL_with_token_compression(lmms):
                 self._model.visual.max_budget = float(kwargs.get("max_budget", 0.3))
                 print(f'[Adaptive Budget] Score Entropy mode: min={self._model.visual.min_budget}, '
                       f'max={self._model.visual.max_budget}')
-        else:
+        elif self.method in (None, "full"):
             self._model = Qwen2_5_VLForConditionalGeneration.from_pretrained(pretrained, **model_kwargs).eval()
+        else:
+            from token_compression.baselines import load_baseline
 
-
-
-        # not change
-        if self.method is not None:
-            pass
+            self._model = load_baseline(self.method, pretrained, model_kwargs, kwargs)
 
         self.max_pixels = max_pixels
         self.min_pixels = min_pixels

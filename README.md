@@ -23,7 +23,7 @@ training/                 # Scorer training on Qwen2.5-VL
   scripts/train_7b.sh     # Qwen2.5-VL-7B
   scripts/train_3b.sh     # Qwen2.5-VL-3B
 evaluation/               # Qwen2.5-VL inference wrapper + eval scripts
-  token_compression/      # Scorer + generation model
+  token_compression/      # Scorer, generation model, and Qwen comparison methods
   qwen25vl/               # Vendored Qwen2.5-VL modeling (Apache-2.0 / Qwen Team)
   eval_7b.sh / eval_3b.sh
 llava_ov15/               # LLaVA-OneVision-1.5-8B training and evaluation
@@ -155,6 +155,34 @@ MODEL_PATH=/path/to/7b-checkpoint bash evaluation/eval_7b.sh
 MODEL_PATH=/path/to/3b-checkpoint bash evaluation/eval_3b.sh
 ```
 
+#### Qwen2.5-VL comparison methods
+
+Select a method with `EVAL_METHOD`. Use a base model ID or directory for training-free methods, and a method-specific checkpoint for VisionSelector or Dynamic-LLaVA. The provided sweeps use one example per batch and default to FlashAttention 2.
+
+| Source | `EVAL_METHOD` |
+| --- | --- |
+| Included | `register_guided`, `full`, `apet`, `prunesid`, `random`, `visionzip_official` |
+| VisionSelector upstream source | `fastv`, `dart`, `divprune`, `prumerge+`, `visionzip`, `selector`, `dynamic` |
+| Qwen port from your local research sources | `gots`, `zoo_prune` |
+
+```bash
+EVAL_METHOD=apet MODEL_PATH=Qwen/Qwen2.5-VL-7B-Instruct EVAL_TASKS=pope EVAL_BUDGETS=0.05 \
+    bash evaluation/eval_7b.sh
+```
+
+For the upstream methods, clone VisionSelector and set `RGCS_BASELINE_SOURCE` to the directory containing its compression modules. The same setting accepts a local `token_compression` directory with compatible modules. [VisionSelector evaluation source](https://github.com/JulietChoo/VisionSelector/tree/0336cd58ddc29c443c7ad8d2f45f2911b37ab0e1/qwen-evaluation/token_compression)
+
+```bash
+git clone https://github.com/JulietChoo/VisionSelector.git ../VisionSelector
+git -C ../VisionSelector checkout 0336cd58ddc29c443c7ad8d2f45f2911b37ab0e1
+RGCS_BASELINE_SOURCE="$PWD/../VisionSelector/qwen-evaluation/token_compression" \
+    EVAL_METHOD=fastv MODEL_PATH=Qwen/Qwen2.5-VL-7B-Instruct bash evaluation/eval_7b.sh
+```
+
+`full` evaluates the uncompressed model once per benchmark. `visionzip_official` uses the official Qwen VisionZip port, while `visionzip` uses the implementation supplied by VisionSelector. PruneSiD retains at least 16 tokens when the visual sequence is long enough. ApET defaults to a second-stage retention ratio of `1/3` and derives the first-stage ratio from the requested budget. Override the ratios with `EXTRA_MODEL_ARGS` when reproducing a specific setting.
+
+The paper cites VisionSelector for the 10% and 20% results of prior training-free methods and for Dynamic-LLaVA. The scripts here run fresh evaluations. The external FastV port expects a single contiguous span of visual tokens.
+
 ### LLaVA-OneVision-1.5-8B
 
 Copy `llava_ov15/lmms-eval/llava_onevision1_5_with_token_compression.py` to `lmms_eval/models/` in the LMMs-Eval checkout at `$CONDA_PREFIX/src/lmms-eval`. Add `"llava_onevision1_5_with_token_compression": "Llava_OneVision1_5_with_token_compression"` to `AVAILABLE_MODELS`. Run from the repository root.
@@ -163,7 +191,7 @@ Copy `llava_ov15/lmms-eval/llava_onevision1_5_with_token_compression.py` to `lmm
 MODEL_PATH=/path/to/8b-checkpoint bash llava_ov15/scripts/eval_8b.sh
 ```
 
-The scripts use `register_guided` with budgets `0.05`, `0.1`, and `0.2`. They pass `num_registers=4` and match the training values for `lambda_hidden_dim` and `softmax_temperature`. Use `EVAL_TASKS` and `EVAL_BUDGETS` to select space-separated subsets. On a single GPU, set `CUDA_VISIBLE_DEVICES=0 NUM_PROCESSES=1`. Logs and results go under `results/` by default. Successful runs get a `.complete` marker. Rerunning skips marked runs and retries failed ones.
+By default, the scripts use `register_guided` with budgets `0.05`, `0.1`, and `0.2`. For `register_guided`, they pass `num_registers=4` and match the training values for `lambda_hidden_dim` and `softmax_temperature`. Use `EVAL_TASKS` and `EVAL_BUDGETS` to select space-separated subsets. On a single GPU, set `CUDA_VISIBLE_DEVICES=0 NUM_PROCESSES=1`. Logs and results go under `results/` by default. Successful runs get a `.complete` marker. Rerunning skips marked runs and retries failed ones.
 
 Qwen evaluation also supports an adaptive budget based on the normalized entropy `H` of the softmax-normalized scores. The budget is `min_budget + (max_budget - min_budget) × H`.
 
